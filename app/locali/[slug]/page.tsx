@@ -2,10 +2,12 @@ import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/admin";
 import { getVenue } from "@/lib/db";
 import { buildEmail, emailConfigured } from "@/lib/letter";
+import { getLoyaltyCard, getLoyaltyPrice } from "@/lib/loyalty";
 import { buildExplanation } from "@/lib/siteHtml";
 import type { Venue } from "@/lib/types";
 import { CATEGORY_LABELS, venueContent } from "@/lib/venueContent";
 import ApprovalPanel from "./ApprovalPanel";
+import LoyaltyPanel from "./LoyaltyPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +40,10 @@ export default async function VenuePage({ params }: Props) {
   const origin = (admin.env.APP_ORIGIN ?? "").replace(/\/$/, "");
   const demoUrl = `${origin}/demo/${venue.slug}`;
   const finalUrl = `${origin}/sito/${venue.slug}`;
-  const suggested = buildEmail(venue, demoUrl);
+  const loyaltyPrice = await getLoyaltyPrice(admin.db);
+  const loyaltyCard = await getLoyaltyCard(admin.db, venue.slug);
+  const loyaltyUrl = `${origin}/tessera/${venue.slug}`;
+  const suggested = buildEmail(venue, demoUrl, loyaltyPrice);
   const explanation = venue.status === "accepted" ? buildExplanation(venue, finalUrl) : "";
   const content = venueContent(venue);
   const emailReady = emailConfigured(admin.env);
@@ -123,6 +128,8 @@ export default async function VenuePage({ params }: Props) {
           />
         </section>
       </div>
+
+      <LoyaltyPanel venue={venue as Venue} card={loyaltyCard} cardUrl={loyaltyUrl} defaultColor={content.accent} />
     </main>
   );
 }

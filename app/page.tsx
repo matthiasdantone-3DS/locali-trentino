@@ -1,6 +1,7 @@
 import { requireAdmin } from "@/lib/admin";
 import { emailConfigured } from "@/lib/letter";
 import { listVenues } from "@/lib/db";
+import { getLoyaltyPrice } from "@/lib/loyalty";
 import Dashboard from "./Dashboard";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +32,7 @@ export default async function HomePage() {
   }
 
   const venues = await listVenues(admin.db);
+  const loyaltyPrice = await getLoyaltyPrice(admin.db);
   return (
     <main className="shell">
       <div className="topbar">
@@ -46,7 +48,7 @@ export default async function HomePage() {
           </form>
         </div>
       </div>
-      <Dashboard venues={venues} emailReady={emailConfigured(admin.env)} />
+      <Dashboard venues={venues} emailReady={emailConfigured(admin.env)} loyaltyPrice={loyaltyPrice} />
     </main>
   );
 }

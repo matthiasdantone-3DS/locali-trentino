@@ -6,10 +6,11 @@ import type { Venue } from "@/lib/types";
 import { STATUS_LABELS } from "@/lib/types";
 import { CATEGORY_LABELS } from "@/lib/venueContent";
 import DiscoverButton from "./DiscoverButton";
+import LoyaltyPriceForm from "./LoyaltyPriceForm";
 
-type Props = { venues: Venue[]; emailReady: boolean };
+type Props = { venues: Venue[]; emailReady: boolean; loyaltyPrice: string };
 
-export default function Dashboard({ venues, emailReady }: Props) {
+export default function Dashboard({ venues, emailReady, loyaltyPrice }: Props) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [city, setCity] = useState("all");
@@ -50,6 +51,15 @@ export default function Dashboard({ venues, emailReady }: Props) {
         <div className="stat"><b>{count("new")}</b><span>Demo da inviare</span></div>
         <div className="stat"><b>{count("sent")}</b><span>In attesa di risposta</span></div>
         <div className="stat"><b>{count("accepted")}</b><span>Hanno detto sì</span></div>
+      </div>
+
+      <div className="card">
+        <h2>Prezzo mensile tessera fedeltà</h2>
+        <p className="muted small">
+          Questo prezzo compare nella demo del locale e nell&apos;email di proposta. Il valore iniziale è di esempio:
+          cambialo quando vuoi.
+        </p>
+        <LoyaltyPriceForm price={loyaltyPrice} />
       </div>
 
       <div className="card">
