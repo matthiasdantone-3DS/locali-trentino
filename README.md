@@ -1,5 +1,7 @@
 # Locali Trentino
 
+Sito online: https://locali-trentino-ox33xs.freebuff.site — sito di controllo del progetto.
+
 Sistema per trovare bar, ristoranti e locali della provincia di Trento senza sito web (o con un sito datato), preparare una demo del nuovo sito, inviare l'email solo dopo l'approvazione di Matthias e, se il locale risponde sì, consegnare sito definitivo, file, spiegazione e video demo.
 
 - Sito di controllo (online): https://locali-trentino-ox33xs.freebuff.site
