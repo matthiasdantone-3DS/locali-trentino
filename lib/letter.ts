@@ -1,6 +1,11 @@
+import { DEFAULT_LOYALTY_PRICE } from "./loyalty";
 import type { AppEnv, Venue } from "./types";
 
-export function buildEmail(venue: Venue, demoUrl: string): { subject: string; body: string } {
+export function buildEmail(
+  venue: Venue,
+  demoUrl: string,
+  loyaltyPrice = DEFAULT_LOYALTY_PRICE,
+): { subject: string; body: string } {
   const city = venue.city && venue.city !== "Comune da verificare" ? ` di ${venue.city}` : "";
   const hasOldSite = venue.website_status === "old" && venue.website;
   const subject = hasOldSite
@@ -9,7 +14,20 @@ export function buildEmail(venue: Venue, demoUrl: string): { subject: string; bo
   const firstLine = hasOldSite
     ? `ho visto il sito attuale di ${venue.name}${city} e ne ho preparato uno nuovo, più moderno e adatto al telefono.`
     : `ho preparato una demo gratuita di un sito nuovo per ${venue.name}${city}.`;
-  const body = `Buongiorno,\nmi chiamo Matthias Dantone e sono uno studente di informatica di Trento.\n${firstLine}\n\nPuò vederla qui:\n${demoUrl}\n\nSe la demo le piace, posso preparare il sito definitivo con i file pronti da usare.\nSe non è interessato, mi scusi per il disturbo.\n\nUn saluto,\nMatthias Dantone\ndantonematthias@icloud.com`;
+  const body = `Buongiorno,
+mi chiamo Matthias Dantone e sono uno studente di informatica di Trento.
+${firstLine}
+
+Può vederla qui:
+${demoUrl}
+
+Se la demo le piace, posso preparare il sito definitivo con i file pronti da usare.
+Oltre al sito, si può avere anche la tessera fedeltà digitale per i clienti: un timbro a ogni visita e un premio finale, a ${loyaltyPrice}.
+Se non è interessato, mi scusi per il disturbo.
+
+Un saluto,
+Matthias Dantone
+dantonematthias@icloud.com`;
   return { subject, body };
 }
 

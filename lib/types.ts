@@ -27,6 +27,16 @@ export type Venue = {
   source: string;
 };
 
+export type LoyaltyCard = {
+  venue_slug: string;
+  stamps_goal: number;
+  stamps: number;
+  reward: string;
+  color: string;
+  created_at: string;
+  updated_at: string;
+};
+
 export type SeedVenue = Pick<
   Venue,
   | "osm_key"

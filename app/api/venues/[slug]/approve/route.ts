@@ -1,6 +1,7 @@
 import { checkSameOrigin, requireAdmin } from "@/lib/admin";
 import { getVenue } from "@/lib/db";
 import { buildEmail, sendEmail } from "@/lib/letter";
+import { getLoyaltyPrice } from "@/lib/loyalty";
 
 type Context = { params: Promise<{ slug: string }> };
 
@@ -19,7 +20,8 @@ export async function POST(request: Request, { params }: Context) {
   const payload = (await request.json().catch(() => ({}))) as { to?: string; subject?: string; text?: string };
   const to = String(payload.to ?? venue.email ?? "").trim();
   const demoUrl = `${(admin.env.APP_ORIGIN ?? "").replace(/\/$/, "")}/demo/${venue.slug}`;
-  const suggested = buildEmail(venue, demoUrl);
+  const loyaltyPrice = await getLoyaltyPrice(admin.db);
+  const suggested = buildEmail(venue, demoUrl, loyaltyPrice);
   const subject = String(payload.subject ?? suggested.subject).trim().slice(0, 200);
   const text = String(payload.text ?? suggested.body).trim().slice(0, 5000);
 

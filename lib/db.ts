@@ -54,6 +54,19 @@ async function initDb(db: AppEnv["DB"]) {
     )
     .run();
   await db.prepare(`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`).run();
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS loyalty_cards (
+        venue_slug TEXT PRIMARY KEY,
+        stamps_goal INTEGER NOT NULL DEFAULT 10,
+        stamps INTEGER NOT NULL DEFAULT 0,
+        reward TEXT NOT NULL DEFAULT 'Caffè gratis',
+        color TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`,
+    )
+    .run();
 
   const countRow = await db.prepare(`SELECT COUNT(*) AS total FROM venues`).first<{ total: number }>();
   if (!countRow?.total) await insertVenues(db, seed as SeedVenue[], "seed-osm");
