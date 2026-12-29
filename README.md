@@ -14,6 +14,15 @@ Sistema per trovare bar, ristoranti e locali della provincia di Trento senza sit
 3. **Approvazione**: il pannello è protetto da accesso Freebuff. Il primo account che entra diventa proprietario (Matthias). Da `/locali/<slug>` si vedono la demo e il testo dell'email; l'invio parte solo dopo il clic su "Approva e invia email".
 4. **Invio email**: l'email parte con mittente `Matthias Dantone <dantonematthias@icloud.com>` tramite Brevo (API HTTP, funziona nel cloud). Serve una API key di Brevo e verificare l'indirizzo iCloud come mittente.
 5. **Risposta sì**: Matthias segna "Ha detto sì". Il sistema rende disponibile il sito definitivo a `/sito/<slug>`, lo ZIP con `index.html` e `spiegazione.txt`, la spiegazione semplice e il video demo (registrazione animata generata nel browser).
+6. **Tessera fedeltà**: per ogni locale si può creare una tessera fedeltà digitale con timbri, nome, iniziali e colore del locale. Nella demo e nell'email di proposta c'è una riga che propone anche la tessera, con il prezzo mensile impostato nel pannello (valore di esempio: `29 €/mese`).
+
+## Tessera fedeltà digitale
+
+- **Creazione nel pannello**: nella scheda di ogni locale c'è la sezione «Tessera fedeltà digitale» con il pulsante «Crea tessera fedeltà». Si scelgono numero di timbri (1–30, esempio 10), premio finale (esempio «Caffè gratis») e colore del locale. Il pannello mostra l'anteprima e il link da mostrare al locale.
+- **Pagina pubblica del cliente**: `/tessera/<slug>` è la tessera da aprire sul telefono. Mostra nome del locale, iniziali, colore, caselle dei timbri e il QR con il link alla tessera. Non serve l'accesso per vederla.
+- **Timbro a ogni visita**: il titolare apre la stessa pagina con il proprio accesso Freebuff (lo stesso del pannello) e preme «Aggiungi timbro». Quando i timbri sono completi compare il premio e si può azzerare la tessera per iniziare un nuovo giro. Le funzioni che cambiano i timbri sono protette dall'accesso del pannello e dalla stessa origine.
+- **Prezzo mensile**: si imposta dalla home del pannello, nella sezione «Prezzo mensile tessera fedeltà». Il valore iniziale è `29 €/mese` ed è di esempio: Matthias lo cambia quando vuole. Il prezzo compare nella demo del locale e nel testo dell'email di proposta.
+- **Apple Wallet**: il pass nativo per Apple Wallet (file `.pkpass`) non si può generare senza i certificati Apple. Serve un account **Apple Developer Program** (a pagamento), un Pass Type ID con certificato e chiave privata, il certificato WWDR di Apple e le immagini del pass. Finché questi certificati non sono collegati, la tessera è una pagina web con QR, che si apre sul telefono. Per aggiungere il pass nativo in futuro serviranno i certificati come segreti di Sites e una rotta dedicata.
 
 ## Cosa serve da Matthias (una volta sola)
 
@@ -52,11 +61,14 @@ Per il test locale del pannello si può creare `.dev.vars` (non versionato) con 
 ## Struttura
 
 - `app/page.tsx`, `app/Dashboard.tsx`: elenco locali, filtri, ricerca OpenStreetMap.
-- `app/locali/[slug]/`: scheda locale, demo, approvazione, risposta, consegna.
+- `app/locali/[slug]/`: scheda locale, demo, approvazione, risposta, consegna, tessera fedeltà (`LoyaltyPanel.tsx`).
 - `app/locali/[slug]/VideoDemo.tsx`: genera il video demo (canvas + MediaRecorder).
+- `app/tessera/[slug]/`: pagina pubblica della tessera fedeltà con QR e timbri; per il titolare mostra i pulsanti per aggiungere o azzerare i timbri.
 - `app/demo/[slug]/route.ts`, `app/sito/[slug]/route.ts`: demo pubblica e sito definitivo.
-- `app/api/`: ricerca (`discover`), invio (`approve`), risposta (`reply`), ZIP (`download`), dati video (`video-data`).
+- `app/api/`: ricerca (`discover`), invio (`approve`), risposta (`reply`), ZIP (`download`), dati video (`video-data`), tessera fedeltà (`venues/<slug>/loyalty`, `venues/<slug>/loyalty/stamp`) e prezzo mensile (`settings/loyalty`).
+- `app/LoyaltyPriceForm.tsx`: imposta il prezzo mensile della tessera dalla home del pannello.
 - `lib/siteHtml.ts`, `lib/venueContent.ts`: template del sito e contenuti di esempio.
+- `lib/loyalty.ts`: tessera fedeltà, iniziali, colore, prezzo mensile e QR (`qrcode-generator`).
 - `lib/letter.ts`: testo email e invio con Brevo.
 - `lib/overpass.ts`: ricerca su OpenStreetMap e controllo siti datati.
 - `lib/db.ts`, `lib/admin.ts`: database D1 e proprietà del pannello.

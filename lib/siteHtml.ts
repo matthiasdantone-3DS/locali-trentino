@@ -1,3 +1,4 @@
+import { DEFAULT_LOYALTY_PRICE } from "./loyalty";
 import type { Venue } from "./types";
 import { venueContent } from "./venueContent";
 
@@ -15,14 +16,21 @@ function telHref(phone: string): string {
 }
 
 /** Builds one complete, standalone HTML file for the demo or the final site. */
-export function renderVenueSite(venue: Venue, mode: "demo" | "final"): string {
+export function renderVenueSite(
+  venue: Venue,
+  mode: "demo" | "final",
+  loyaltyPrice = DEFAULT_LOYALTY_PRICE,
+): string {
   const c = venueContent(venue);
   const isDemo = mode === "demo";
   const topBar = isDemo
     ? `<div class="topbar">DEMO non ufficiale · i contenuti segnati come «esempio» sono segnaposto</div>`
     : `<div class="topbar final">BOZZA del sito definitivo · menu, testi e orari di esempio da confermare con il locale</div>`;
 
-  const hoursRows = c.hours.map((line) => `<li>${esc(line)}</li>`).join("");
+  const hoursRows =
+    venue.opening_hours.trim().length > 0
+      ? c.hours.map((line) => `<li>${esc(line)}</li>`).join("")
+      : c.hours.map((line) => `<li>${esc(line)}</li>`).join("");
 
   return `<!doctype html>
 <html lang="it">
@@ -56,6 +64,10 @@ export function renderVenueSite(venue: Venue, mode: "demo" | "final"): string {
   .quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; padding: 22px 0 8px; }
   .quick div { background: var(--soft); border-radius: 14px; padding: 14px 16px; font-size: 15px; }
   .quick b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .7px; color: var(--accent); margin-bottom: 2px; }
+  .loyalty-offer { display: flex; gap: 12px; align-items: flex-start; background: #fff; border: 2px solid var(--accent); border-radius: 16px; padding: 14px 16px; margin: 16px 0 0; font-size: 15px; }
+  .loyalty-offer .icon { font-size: 26px; line-height: 1; }
+  .loyalty-offer b { display: block; font-size: 16px; }
+  .loyalty-offer span.txt { color: var(--muted); }
   section { padding: 30px 0 6px; }
   section h2 { font-size: 28px; margin: 0 0 6px; letter-spacing: -.5px; }
   .note { display: inline-block; background: #fff6e5; color: #7a4b00; border: 1px solid #f0d9a8; border-radius: 8px; padding: 6px 10px; font-size: 13px; margin: 4px 0 14px; }
@@ -102,6 +114,7 @@ ${topBar}
     <div><b>${esc(c.hoursTitle)}</b>${esc(c.hours[0])}${c.hours.length > 1 ? " · …" : ""}</div>
     ${c.phone ? `<div><b>Telefono</b>${esc(c.phone)}</div>` : ""}
   </div>
+  ${isDemo ? `<div class="loyalty-offer"><span class="icon" aria-hidden="true">🎟️</span><div><b>Tessera fedeltà digitale</b><span class="txt">Oltre al sito, si può avere la tessera fedeltà per i clienti: un timbro a ogni visita e un premio finale, a ${esc(loyaltyPrice)}.</span></div></div>` : ""}
 
   <section id="chi-siamo">
     <h2>Chi siamo</h2>
