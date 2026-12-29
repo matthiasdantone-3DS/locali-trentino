@@ -1,0 +1,51 @@
+import type { AppEnv, Venue } from "./types";
+
+export function buildEmail(venue: Venue, demoUrl: string): { subject: string; body: string } {
+  const city = venue.city && venue.city !== "Comune da verificare" ? ` di ${venue.city}` : "";
+  const hasOldSite = venue.website_status === "old" && venue.website;
+  const subject = hasOldSite
+    ? `Una nuova demo di sito per ${venue.name}`
+    : `Una demo gratuita del sito per ${venue.name}`;
+  const firstLine = hasOldSite
+    ? `ho visto il sito attuale di ${venue.name}${city} e ne ho preparato uno nuovo, più moderno e adatto al telefono.`
+    : `ho preparato una demo gratuita di un sito nuovo per ${venue.name}${city}.`;
+  const body = `Buongiorno,\nmi chiamo Matthias Dantone e sono uno studente di informatica di Trento.\n${firstLine}\n\nPuò vederla qui:\n${demoUrl}\n\nSe la demo le piace, posso preparare il sito definitivo con i file pronti da usare.\nSe non è interessato, mi scusi per il disturbo.\n\nUn saluto,\nMatthias Dantone\ndantonematthias@icloud.com`;
+  return { subject, body };
+}
+
+export function emailConfigured(env: AppEnv): boolean {
+  const key = env.BREVO_API_KEY ?? "";
+  return key.length > 10 && !/inserisci|placeholder|xxx/i.test(key);
+}
+
+export async function sendEmail(env: AppEnv, to: string, subject: string, text: string): Promise<{ ok: boolean; error?: string }> {
+  if (!emailConfigured(env)) {
+    return {
+      ok: false,
+      error:
+        "Invio non collegato: manca il segreto BREVO_API_KEY in Sites → Secrets. Senza chiave l'email non può partire.",
+    };
+  }
+  const sender = env.MAIL_FROM ?? "dantonematthias@icloud.com";
+  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: { "api-key": env.BREVO_API_KEY ?? "", "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({
+      sender: { name: "Matthias Dantone", email: sender },
+      replyTo: { name: "Matthias Dantone", email: sender },
+      to: [{ email: to }],
+      subject,
+      textContent: text,
+    }),
+  });
+  if (response.ok) return { ok: true };
+  const detail = await response.text().catch(() => "");
+  let message = detail.slice(0, 300);
+  try {
+    const parsed = JSON.parse(detail) as { message?: string };
+    if (parsed.message) message = parsed.message;
+  } catch {
+    // keep plain text
+  }
+  return { ok: false, error: `Brevo ha rifiutato l'invio (${response.status}): ${message}` };
+}
