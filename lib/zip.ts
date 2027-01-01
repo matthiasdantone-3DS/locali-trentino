@@ -12,22 +12,22 @@ function getCrcTable(): Uint32Array {
   return crcTable;
 }
 
-function crc32(data: Uint8Array): number {
+export function crc32(data: Uint8Array): number {
   const table = getCrcTable();
   let crc = 0xffffffff;
   for (let i = 0; i < data.length; i++) crc = table[(crc ^ data[i]) & 0xff] ^ (crc >>> 8);
   return (crc ^ 0xffffffff) >>> 0;
 }
 
-/** Minimal ZIP (no compression): enough for a few HTML/text files. */
-export function createZip(files: { name: string; content: string }[]): Uint8Array {
+/** Minimal ZIP (no compression) for binary files such as a pass bundle. */
+export function createZipBytes(files: { name: string; data: Uint8Array }[]): Uint8Array {
   const parts: Uint8Array[] = [];
   const central: Uint8Array[] = [];
   let offset = 0;
 
   for (const file of files) {
     const name = encoder.encode(file.name);
-    const data = encoder.encode(file.content);
+    const data = file.data;
     const crc = crc32(data);
 
     const local = new Uint8Array(30 + name.length);
@@ -91,4 +91,9 @@ export function createZip(files: { name: string; content: string }[]): Uint8Arra
     position += part.length;
   }
   return out;
+}
+
+/** Minimal ZIP (no compression): enough for a few HTML/text files. */
+export function createZip(files: { name: string; content: string }[]): Uint8Array {
+  return createZipBytes(files.map((file) => ({ name: file.name, data: encoder.encode(file.content) })));
 }
