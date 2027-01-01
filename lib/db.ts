@@ -62,8 +62,22 @@ async function initDb(db: AppEnv["DB"]) {
         stamps INTEGER NOT NULL DEFAULT 0,
         reward TEXT NOT NULL DEFAULT 'Caffè gratis',
         color TEXT NOT NULL DEFAULT '',
+        auth_token TEXT,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
+      )`,
+    )
+    .run();
+  await db.prepare(`ALTER TABLE loyalty_cards ADD COLUMN auth_token TEXT`).run().catch(() => undefined);
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS pass_registrations (
+        device_id TEXT NOT NULL,
+        pass_type_id TEXT NOT NULL,
+        pass_serial TEXT NOT NULL,
+        push_token TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (device_id, pass_type_id, pass_serial)
       )`,
     )
     .run();

@@ -33,6 +33,7 @@ export type LoyaltyCard = {
   stamps: number;
   reward: string;
   color: string;
+  auth_token: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -77,6 +78,12 @@ export type AppEnv = {
   BREVO_API_KEY?: string;
   MAIL_FROM?: string;
   ALLOW_LOCAL_ADMIN?: string;
+  APPLE_PASS_CERT?: string;
+  APPLE_PASS_KEY?: string;
+  APPLE_PASS_KEY_PASSWORD?: string;
+  APPLE_WWDR_CERT?: string;
+  APPLE_PASS_TYPE_ID?: string;
+  APPLE_TEAM_ID?: string;
 };
 
 export const STATUS_LABELS: Record<string, string> = {
