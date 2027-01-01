@@ -1,4 +1,4 @@
-import { DEFAULT_LOYALTY_PRICE } from "./loyalty";
+import { cleanColor, DEFAULT_LOYALTY_PRICE, DEFAULT_REWARD, DEFAULT_STAMP_GOAL, initials, qrSvg } from "./loyalty";
 import type { Venue } from "./types";
 import { venueContent } from "./venueContent";
 
@@ -15,14 +15,54 @@ function telHref(phone: string): string {
   return "tel:" + phone.replace(/[^+\d]/g, "");
 }
 
+export type DemoLoyaltyCard = {
+  stampsGoal: number;
+  stamps: number;
+  reward: string;
+  color: string;
+  cardUrl: string;
+};
+
 /** Builds one complete, standalone HTML file for the demo or the final site. */
 export function renderVenueSite(
   venue: Venue,
   mode: "demo" | "final",
   loyaltyPrice = DEFAULT_LOYALTY_PRICE,
+  demoCard?: DemoLoyaltyCard,
 ): string {
   const c = venueContent(venue);
   const isDemo = mode === "demo";
+  const card = demoCard ?? {
+    stampsGoal: DEFAULT_STAMP_GOAL,
+    stamps: 3,
+    reward: DEFAULT_REWARD,
+    color: c.accent,
+    cardUrl: "",
+  };
+  const cardColor = cleanColor(card.color, c.accent);
+  const cardGoal = Math.max(1, Math.min(30, card.stampsGoal));
+  const cardStamps = Math.max(0, Math.min(cardGoal, card.stamps));
+  const cardSlots = Array.from({ length: cardGoal }, (_, index) => index < cardStamps);
+  const demoCardHtml = `<section id="tessera" class="demo-loyalty">
+    <h2>Tessera fedeltà</h2>
+    <span class="note">Esempio: è la tessera che vedrebbe il cliente sul telefono. I timbri si aggiungono a ogni visita.</span>
+    <div class="demo-loyalty-card" style="--card-color: ${cardColor}">
+      <div class="demo-loyalty-head">
+        <div class="demo-loyalty-logo" aria-hidden="true">${esc(initials(c.name))}</div>
+        <div>
+          <p class="demo-loyalty-kicker">Tessera fedeltà</p>
+          <strong>${esc(c.name)}</strong>
+          <span class="demo-loyalty-city">${esc(c.city)}</span>
+        </div>
+      </div>
+      <div class="demo-loyalty-stamps" aria-label="${cardStamps} timbri su ${cardGoal}">
+        ${cardSlots.map((filled, index) => `<span class="demo-loyalty-stamp${filled ? " filled" : ""}">${filled ? "✓" : index + 1}</span>`).join("")}
+      </div>
+      <p class="demo-loyalty-progress">${cardStamps} timbri su ${cardGoal}</p>
+      <p class="demo-loyalty-reward${cardStamps >= cardGoal ? " full" : ""}">${cardStamps >= cardGoal ? `Premio raggiunto: ${esc(card.reward)}` : `Premio: ${esc(card.reward)}`}</p>
+      ${card.cardUrl ? `<div class="demo-loyalty-qr" aria-label="QR della tessera">${qrSvg(card.cardUrl)}</div><p class="demo-loyalty-hint">QR della tessera: il cliente lo mostra al locale a ogni visita.</p>` : ""}
+    </div>
+  </section>`;
   const topBar = isDemo
     ? `<div class="topbar">DEMO non ufficiale · i contenuti segnati come «esempio» sono segnaposto</div>`
     : `<div class="topbar final">BOZZA del sito definitivo · menu, testi e orari di esempio da confermare con il locale</div>`;
@@ -68,6 +108,21 @@ export function renderVenueSite(
   .loyalty-offer .icon { font-size: 26px; line-height: 1; }
   .loyalty-offer b { display: block; font-size: 16px; }
   .loyalty-offer span.txt { color: var(--muted); }
+  .demo-loyalty-card { max-width: 420px; margin: 14px auto 0; background: #fff; border: 1px solid var(--line); border-top: 10px solid var(--card-color, var(--accent)); border-radius: 24px; padding: 20px 18px 22px; box-shadow: 0 10px 26px rgba(36, 28, 22, 0.1); }
+  .demo-loyalty-head { display: flex; gap: 12px; align-items: center; }
+  .demo-loyalty-logo { width: 58px; height: 58px; border-radius: 16px; background: var(--card-color, var(--accent)); color: #fff; font-weight: 800; font-size: 22px; display: flex; align-items: center; justify-content: center; flex: none; }
+  .demo-loyalty-kicker { margin: 0; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .8px; color: var(--card-color, var(--accent)); }
+  .demo-loyalty-head strong { display: block; font-size: 22px; line-height: 1.15; }
+  .demo-loyalty-city { color: var(--muted); font-size: 13px; }
+  .demo-loyalty-stamps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 18px 0 8px; }
+  .demo-loyalty-stamp { aspect-ratio: 1; border-radius: 50%; border: 2px dashed #d8cec3; display: flex; align-items: center; justify-content: center; color: #b3a79b; font-size: 12px; font-weight: 700; background: #fbf8f4; }
+  .demo-loyalty-stamp.filled { border: 2px solid var(--card-color, var(--accent)); background: var(--card-color, var(--accent)); color: #fff; font-size: 17px; }
+  .demo-loyalty-progress { margin: 0; text-align: center; font-size: 13px; color: var(--muted); }
+  .demo-loyalty-reward { margin: 10px 0 0; text-align: center; font-weight: 800; color: var(--card-color, var(--accent)); background: #faf6f1; border-radius: 12px; padding: 10px 12px; font-size: 15px; }
+  .demo-loyalty-reward.full { background: var(--card-color, var(--accent)); color: #fff; }
+  .demo-loyalty-qr { width: 190px; max-width: 100%; margin: 16px auto 8px; padding: 10px; background: #fff; border: 1px solid var(--line); border-radius: 16px; }
+  .demo-loyalty-qr svg { display: block; width: 100%; height: auto; }
+  .demo-loyalty-hint { margin: 0; text-align: center; font-size: 12px; color: var(--muted); }
   section { padding: 30px 0 6px; }
   section h2 { font-size: 28px; margin: 0 0 6px; letter-spacing: -.5px; }
   .note { display: inline-block; background: #fff6e5; color: #7a4b00; border: 1px solid #f0d9a8; border-radius: 8px; padding: 6px 10px; font-size: 13px; margin: 4px 0 14px; }
@@ -115,6 +170,7 @@ ${topBar}
     ${c.phone ? `<div><b>Telefono</b>${esc(c.phone)}</div>` : ""}
   </div>
   ${isDemo ? `<div class="loyalty-offer"><span class="icon" aria-hidden="true">🎟️</span><div><b>Tessera fedeltà digitale</b><span class="txt">Oltre al sito, si può avere la tessera fedeltà per i clienti: un timbro a ogni visita e un premio finale, a ${esc(loyaltyPrice)}.</span></div></div>` : ""}
+  ${isDemo ? demoCardHtml : ""}
 
   <section id="chi-siamo">
     <h2>Chi siamo</h2>

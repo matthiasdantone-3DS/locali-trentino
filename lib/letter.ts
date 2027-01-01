@@ -21,8 +21,14 @@ ${firstLine}
 Può vederla qui:
 ${demoUrl}
 
+Nel sito inseriamo questi servizi:
+- un sito nuovo e veloce da telefono, con il menu, gli orari, i contatti e la mappa;
+- un pulsante per chiamare e un pulsante per le indicazioni stradali;
+- una tessera fedeltà digitale per i clienti: un timbro a ogni visita e un premio finale, a ${loyaltyPrice}.
+
+Cosa potremmo aggiungere dentro il suo sito? Se ha un'idea, una richiesta o una funzione che le serve, me la scriva: la aggiungo volentieri.
+
 Se la demo le piace, posso preparare il sito definitivo con i file pronti da usare.
-Oltre al sito, si può avere anche la tessera fedeltà digitale per i clienti: un timbro a ogni visita e un premio finale, a ${loyaltyPrice}.
 Se non è interessato, mi scusi per il disturbo.
 
 Un saluto,

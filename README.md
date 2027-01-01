@@ -10,11 +10,11 @@ Sistema per trovare bar, ristoranti e locali della provincia di Trento senza sit
 ## Come funziona
 
 1. **Trova locali**: i dati arrivano da OpenStreetMap (Overpass API), solo fonti pubbliche e gratuite. Nome, indirizzo, comune, telefono ed email sono quelli pubblicati su OSM. Il pulsante "Cerca nuovi locali" interroga la provincia di Trento e controlla i siti esistenti (HTTPS, viewport per telefono, anno di copyright, sito in costruzione, tecnologia vecchia). Il database online è già caricato con 212 locali da OpenStreetMap; il pulsante ne aggiunge altri.
-2. **Demo**: ogni locale ha una demo pubblica a `/demo/<slug>` con nome, segnaposto per la foto, menu/servizi, orari, indirizzo con mappa e contatti. Menu, testi e orari non presenti in OSM sono segnati come **esempio**.
+2. **Demo**: ogni locale ha una demo pubblica a `/demo/<slug>` con nome, segnaposto per la foto, menu/servizi, orari, indirizzo con mappa e contatti. La demo mostra anche la **carta fedeltà**: nome del locale, colore, caselle dei timbri (esempio: 3 timbri su 10), premio e QR verso `/tessera/<slug>`. Menu, testi e orari non presenti in OSM sono segnati come **esempio**.
 3. **Approvazione**: il pannello è protetto da accesso Freebuff. Il primo account che entra diventa proprietario (Matthias). Da `/locali/<slug>` si vedono la demo e il testo dell'email; l'invio parte solo dopo il clic su "Approva e invia email".
 4. **Invio email**: l'email parte con mittente `Matthias Dantone <dantonematthias@icloud.com>` tramite Brevo (API HTTP, funziona nel cloud). Serve una API key di Brevo e verificare l'indirizzo iCloud come mittente.
 5. **Risposta sì**: Matthias segna "Ha detto sì". Il sistema rende disponibile il sito definitivo a `/sito/<slug>`, lo ZIP con `index.html` e `spiegazione.txt`, la spiegazione semplice e il video demo (registrazione animata generata nel browser).
-6. **Tessera fedeltà**: per ogni locale si può creare una tessera fedeltà digitale con timbri, nome, iniziali e colore del locale. Nella demo e nell'email di proposta c'è una riga che propone anche la tessera, con il prezzo mensile impostato nel pannello (valore di esempio: `29 €/mese`).
+6. **Tessera fedeltà**: per ogni locale si può creare una tessera fedeltà digitale con timbri, nome, iniziali e colore del locale. Nella demo c'è la carta fedeltà visibile (con il prezzo mensile impostato nel pannello) e nell'email di proposta c'è la riga con il prezzo. L'email elenca anche i servizi che il sito include (sito veloce da telefono con menu, orari, contatti, mappa, pulsante per chiamare e per le indicazioni, tessera fedeltà) e chiede al locale cosa si potrebbe aggiungere al suo sito.
 
 ## Tessera fedeltà digitale
 
