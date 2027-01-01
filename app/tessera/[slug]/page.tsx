@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/admin";
+import { passConfig } from "@/lib/applePass";
 import { getDb, getEnv, getVenue } from "@/lib/db";
 import { cleanColor, getLoyaltyCard, initials, qrSvg } from "@/lib/loyalty";
 import { venueContent } from "@/lib/venueContent";
@@ -54,6 +55,7 @@ export default async function LoyaltyCardPage({ params }: Props) {
   const proto = requestHeaders.get("x-forwarded-proto") ?? "https";
   const origin = (env.APP_ORIGIN ?? "").replace(/\/$/, "") || (host ? `${proto}://${host}` : "");
   const cardUrl = `${origin}/tessera/${venue.slug}`;
+  const wallet = passConfig(env);
   const full = card.stamps >= card.stamps_goal;
   const slots = Array.from({ length: card.stamps_goal }, (_, index) => index < card.stamps);
 
@@ -89,6 +91,28 @@ export default async function LoyaltyCardPage({ params }: Props) {
         <p className="loyalty-hint">
           Mostra questo QR al locale a ogni visita. Il titolare aggiunge un timbro dal suo accesso.
         </p>
+
+        <div className="wallet-box">
+          {wallet.ok ? (
+            <>
+              <a className="wallet-btn" href={`/tessera/${venue.slug}/pass`}>
+                <span aria-hidden="true">&#xf8ff;</span> Aggiungi ad Apple Wallet
+              </a>
+              <p className="wallet-note">
+                Il pass si aggiorna da solo in Wallet quando il titolare aggiunge un timbro: riapri il pass per vedere i timbri nuovi.
+              </p>
+            </>
+          ) : (
+            <>
+              <button className="wallet-btn" type="button" disabled>
+                <span aria-hidden="true">&#xf8ff;</span> Aggiungi ad Apple Wallet
+              </button>
+              <p className="wallet-note">
+                Apple Wallet non è ancora attivo: il sito non ha i certificati Apple Developer. Per ora usa il QR qui sopra.
+              </p>
+            </>
+          )}
+        </div>
       </article>
 
       {isOwner ? (
@@ -104,7 +128,7 @@ export default async function LoyaltyCardPage({ params }: Props) {
             </a>
           </div>
           <p className="small muted" style={{ marginTop: 10, marginBottom: 0 }}>
-            Pass Apple Wallet nativo: richiede un account Apple Developer. Per ora si usa questa tessera web con QR.
+            Quando aggiungi un timbro, il pass in Apple Wallet dei clienti si aggiorna da solo la prossima volta che lo aprono.
           </p>
         </section>
       ) : null}
