@@ -22,7 +22,54 @@ Sistema per trovare bar, ristoranti e locali della provincia di Trento senza sit
 - **Pagina pubblica del cliente**: `/tessera/<slug>` è la tessera da aprire sul telefono. Mostra nome del locale, iniziali, colore, caselle dei timbri e il QR con il link alla tessera. Non serve l'accesso per vederla.
 - **Timbro a ogni visita**: il titolare apre la stessa pagina con il proprio accesso Freebuff (lo stesso del pannello) e preme «Aggiungi timbro». Quando i timbri sono completi compare il premio e si può azzerare la tessera per iniziare un nuovo giro. Le funzioni che cambiano i timbri sono protette dall'accesso del pannello e dalla stessa origine.
 - **Prezzo mensile**: si imposta dalla home del pannello, nella sezione «Prezzo mensile tessera fedeltà». Il valore iniziale è `29 €/mese` ed è di esempio: Matthias lo cambia quando vuole. Il prezzo compare nella demo del locale e nel testo dell'email di proposta.
-- **Apple Wallet**: il pass nativo per Apple Wallet (file `.pkpass`) non si può generare senza i certificati Apple. Serve un account **Apple Developer Program** (a pagamento), un Pass Type ID con certificato e chiave privata, il certificato WWDR di Apple e le immagini del pass. Finché questi certificati non sono collegati, la tessera è una pagina web con QR, che si apre sul telefono. Per aggiungere il pass nativo in futuro serviranno i certificati come segreti di Sites e una rotta dedicata.
+- **Apple Wallet**: la pagina `/tessera/<slug>` ha il pulsante «Aggiungi ad Apple Wallet» che scarica il pass `.pkpass` (tipo `application/vnd.apple.pkpass`). Il pass contiene nome del locale, colore, caselle dei timbri, premio e un codice QR con il link a `/tessera/<slug>`. Il pass si aggiorna quando il titolare aggiunge un timbro: Apple Wallet richiama gli endpoint `/v1/devices/...` e `/v1/passes/...` del sito. Finché i secret Apple non sono impostati, il pulsante è spento con una spiegazione e il resto del sito funziona come prima. I passi per attivarlo sono qui sotto.
+
+## Apple Wallet: come attivare il pass (.pkpass)
+
+Il pass viene firmato dal sito, nel cloud, con il certificato Apple. I certificati stanno solo nei secret di Sites, mai nel codice.
+
+### Quanto costa
+
+Serve un account **Apple Developer Program**: costa **99 $ all'anno** (in Italia circa 99 € all'anno) e si rinnova ogni anno. Senza questo account Apple non rilascia il certificato Pass Type ID e i pass non si possono firmare. Per un account personale basta l'età di 18 anni: Matthias ne ha 17, quindi l'account va aperto con il nome e l'aiuto di un genitore (o di un adulto) come titolare.
+
+### Cosa deve fare Matthias, passo per passo
+
+1. **Account Apple Developer Program**: andare su https://developer.apple.com/programs/enroll/, accedere con l'Apple ID e completare l'iscrizione (serve un adulto come titolare dell'account). Attendere l'approvazione di Apple (di solito 1–2 giorni).
+2. **Creare il Pass Type ID**: in https://developer.apple.com/account → **Certificates, Identifiers & Profiles** → **Identifiers** → **Pass Type IDs** → clic su **+**. Scegliere un nome e un identificativo, per esempio `pass.com.matthias.localitrentino`. Salvare.
+3. **Chiave e richiesta (CSR)**: su Mac aprire **Accesso Portachiavi** → **Assistente certificati** → **Richiedi un certificato da un'autorità di certificazione** → salvare il file `.certSigningRequest` sul disco. Su Windows/Linux si può fare con OpenSSL:
+   ```bash
+   openssl req -new -newkey rsa:2048 -nodes -keyout pass.key -out pass.crtSigningRequest -subj "/CN=Matthias Dantone/emailAddress=dantonematthias@icloud.com"
+   ```
+4. **Scaricare il certificato del Pass Type ID**: in **Certificates** → **+** → **Pass Type ID Certificate** → scegliere il Pass Type ID creato al passo 2 → caricare il file CSR → scaricare il file `pass.cer`. Convertirlo in PEM:
+   ```bash
+   openssl x509 -inform DER -in pass.cer -out pass.pem
+   ```
+5. **Convertire la chiave privata in PEM PKCS#8**: se la chiave è quella di OpenSSL del passo 3:
+   ```bash
+   openssl pkcs8 -topk8 -in pass.key -out key.pem
+   ```
+   OpenSSL chiede una password: usarla e ricordarla (va nel secret `APPLE_PASS_KEY_PASSWORD`). Se invece si è usato Accesso Portachiavi: esportare la chiave in `.p12`, poi con OpenSSL `openssl pkcs12 -in chiave.p12 -nocerts -out key.p12.pem` e `openssl pkcs8 -topk8 -in key.p12.pem -out key.pem`. La chiave può anche non avere password: in quel caso `APPLE_PASS_KEY_PASSWORD` resta vuoto.
+6. **Scaricare il certificato Apple WWDR**: da https://www.apple.com/certificateauthority/ → **Worldwide Developer Relations - G4** (file `AppleWWDRCAG4.cer`). Convertirlo in PEM con lo stesso comando del passo 4:
+   ```bash
+   openssl x509 -inform DER -in AppleWWDRCAG4.cer -out wwdr.pem
+   ```
+7. **Trovare il Team ID**: in https://developer.apple.com/account → **Membership details** → **Team ID** (10 caratteri, per esempio `AB12CD34EF`).
+8. **Mettere i secret in Freebuff**: aprire il sito in Freebuff → **Sites → Secrets** e aggiungere questi 6 segreti, incollando il contenuto dei file PEM intero (dalla riga `-----BEGIN` alla riga `-----END`):
+   - `APPLE_PASS_CERT` → contenuto di `pass.pem`
+   - `APPLE_PASS_KEY` → contenuto di `key.pem`
+   - `APPLE_PASS_KEY_PASSWORD` → password usata al passo 5 (se la chiave non è cifrata, mettere `none`)
+   - `APPLE_WWDR_CERT` → contenuto di `wwdr.pem`
+   - `APPLE_PASS_TYPE_ID` → per esempio `pass.com.matthias.localitrentino`
+   - `APPLE_TEAM_ID` → i 10 caratteri del Team ID
+9. **Pubblicare di nuovo il sito** (un nuovo deploy da Freebuff) perché i secret entrino nel worker.
+
+Dopo questo, nella pagina `/tessera/<slug>` il pulsante «Aggiungi ad Apple Wallet» diventa attivo e scarica il `.pkpass`. Il pass si aggiorna quando il titolare aggiunge o azzera i timbri: nelle impostazioni del pass (`webServiceURL` e `authenticationToken`) il sito risponde agli endpoint Apple `/v1/devices/.../registrations/...`, `/v1/passes/...` e `/v1/log`. Il client vede i timbri nuovi quando riapre il pass o lo aggiorna (trascinando verso il basso); le notifiche push di Apple (APNs) non sono collegate, quindi non c'è una notifica automatica.
+
+### Limiti
+
+- Senza i 6 secret il pulsante Apple Wallet resta spento e la tessera web con QR funziona come sempre.
+- Il pass è firmato con SHA-256 e la firma è un PKCS#7 separato con certificato Pass Type ID e certificato WWDR. La firma e i timbri si possono provare solo con i certificati Apple veri: senza account Apple Developer non è possibile verificare il pass su un iPhone reale.
+- I timbri sono gli stessi della tessera web: il pass mostra i timbri attuali del locale (`stamps` su `stamps_goal`) e il premio.
 
 ## Cosa serve da Matthias (una volta sola)
 
@@ -38,7 +85,11 @@ Senza questo passaggio il pannello funziona, ma l'invio email dà un messaggio c
 
 La chiave non va mai scritta nel codice o nella repository.
 
-### 2. Prendere possesso del pannello
+### 2. Attivare Apple Wallet
+
+Seguire i passi della sezione «Apple Wallet: come attivare il pass (.pkpass)»: serve l'account Apple Developer Program (99 $/anno) e i 6 secret in Sites → Secrets. Solo dopo averli salvati, pubblicare di nuovo il sito.
+
+### 3. Prendere possesso del pannello
 
 Aprire https://locali-trentino-ox33xs.freebuff.site e fare clic su **Accedi con Freebuff** con il proprio account. Il primo account che entra diventa il proprietario del pannello.
 
@@ -63,7 +114,10 @@ Per il test locale del pannello si può creare `.dev.vars` (non versionato) con 
 - `app/page.tsx`, `app/Dashboard.tsx`: elenco locali, filtri, ricerca OpenStreetMap.
 - `app/locali/[slug]/`: scheda locale, demo, approvazione, risposta, consegna, tessera fedeltà (`LoyaltyPanel.tsx`).
 - `app/locali/[slug]/VideoDemo.tsx`: genera il video demo (canvas + MediaRecorder).
-- `app/tessera/[slug]/`: pagina pubblica della tessera fedeltà con QR e timbri; per il titolare mostra i pulsanti per aggiungere o azzerare i timbri.
+- `app/tessera/[slug]/`: pagina pubblica della tessera fedeltà con QR, pulsante «Aggiungi ad Apple Wallet» e timbri; per il titolare mostra i pulsanti per aggiungere o azzerare i timbri.
+- `app/tessera/[slug]/pass/route.ts`: genera e scarica il pass `.pkpass` firmato.
+- `app/v1/[...path]/route.ts`: web service Apple per l'aggiornamento dei pass (registrazione dispositivi, elenco pass aggiornati, download del pass aggiornato, log).
+- `lib/applePass.ts`: creazione del pass, immagini PNG, manifest SHA-1, firma PKCS#7 e controllo dei secret Apple.
 - `app/demo/[slug]/route.ts`, `app/sito/[slug]/route.ts`: demo pubblica e sito definitivo.
 - `app/api/`: ricerca (`discover`), invio (`approve`), risposta (`reply`), ZIP (`download`), dati video (`video-data`), tessera fedeltà (`venues/<slug>/loyalty`, `venues/<slug>/loyalty/stamp`) e prezzo mensile (`settings/loyalty`).
 - `app/LoyaltyPriceForm.tsx`: imposta il prezzo mensile della tessera dalla home del pannello.
